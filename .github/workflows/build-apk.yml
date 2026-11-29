@@ -24,16 +24,27 @@ jobs:
           packages: platform-tools
           accept-android-sdk-licenses: true
 
-      - name: Stage web UI into Android assets
+      - name: Locate project folders and stage web UI
         run: |
-          ANDROID_DIR="bingo-et-unified-repo/platform-app/bingo-et-platform/android"
-          WEB_DIR="bingo-et-unified-repo/platform-app/bingo-et-platform/web"
-          mkdir -p "$ANDROID_DIR/app/src/main/assets/web"
-          cp -r "$WEB_DIR/"* "$ANDROID_DIR/app/src/main/assets/web/"
+          if [ -d "bingo-et-unified-repo/platform-app/bingo-et-platform/android" ]; then
+            BASE="bingo-et-unified-repo/platform-app/bingo-et-platform"
+          elif [ -d "platform-app/bingo-et-platform/android" ]; then
+            BASE="platform-app/bingo-et-platform"
+          elif [ -d "bingo-et-platform/android" ]; then
+            BASE="bingo-et-platform"
+          else
+            echo "Could not find android folder. Top-level contents:"
+            ls -la
+            exit 1
+          fi
+
+          echo "Using project base: $BASE"
+          echo "ANDROID_DIR=$BASE/android" >> "$GITHUB_ENV"
+          mkdir -p "$BASE/android/app/src/main/assets/web"
+          cp -r "$BASE/web/"* "$BASE/android/app/src/main/assets/web/"
 
       - name: Build debug APK
         run: |
-          ANDROID_DIR="bingo-et-unified-repo/platform-app/bingo-et-platform/android"
           cd "$ANDROID_DIR"
           if [ ! -f "./gradlew" ]; then
             gradle wrapper --gradle-version 8.7
@@ -45,4 +56,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: bingo-et-debug-apk
-          path: bingo-et-unified-repo/platform-app/bingo-et-platform/android/app/build/outputs/apk/debug/*.apk
+          path: "**/app/build/outputs/apk/debug/*.apk"

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="BINGO ET Brand Icon">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1268f5"/>
+      <stop offset="100%" stop-color="#0547c7"/>
+    </linearGradient>
+    <filter id="txtShadow" x="-10%" y="-10%" width="125%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#031a4d" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+  <!-- Rounded square badge -->
+  <rect x="24" y="24" width="464" height="464" rx="92" ry="92" fill="url(#bgGrad)"/>
+  <!-- Left & Right accent pills -->
+  <rect x="8" y="206" width="38" height="100" rx="19" ry="19" fill="#e02424"/>
+  <rect x="466" y="206" width="38" height="100" rx="19" ry="19" fill="#facc15"/>
+  <!-- Outer red ring -->
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#e02424" stroke-width="26"/>
+  <!-- Inner gold ring -->
+  <circle cx="256" cy="256" r="142" fill="none" stroke="#facc15" stroke-width="22"/>
+  <!-- Inner blue disc -->
+  <circle cx="256" cy="256" r="131" fill="#0b57e0"/>
+  <!-- BINGO text -->
+  <text x="256" y="242" text-anchor="middle" fill="#ffffff" font-family="system-ui, -apple-system, Arial, sans-serif" font-size="68" font-weight="900" letter-spacing="2" filter="url(#txtShadow)">BINGO</text>
+  <!-- ET text -->
+  <text x="256" y="318" text-anchor="middle" fill="#facc15" font-family="system-ui, -apple-system, Arial, sans-serif" font-size="78" font-weight="900" letter-spacing="3" filter="url(#txtShadow)">ET</text>
+</svg>

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BINGO ET — 24/7 Online Bingo & Financial Transaction System</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-badge">BET</div>
+      <div>
+        <div class="brand-title">BINGO ET</div>
+        <div class="brand-sub">24/7 Global &amp; Ethiopian Bingo Platform</div>
+      </div>
+    </div>
+
+    <div class="balance-cluster">
+      <div class="balance-pill">
+        <span>Total Balance</span>
+        <strong id="totalBalanceDisplay">500.00 ETB</strong>
+      </div>
+      <div class="balance-pill withdrawable">
+        <span>Withdrawable (Winners Only)</span>
+        <strong id="withdrawableBalanceDisplay">240.00 ETB</strong>
+      </div>
+      <select id="langSelect" aria-label="Language Selector">
+        <option value="en">English</option>
+        <option value="am">አማርኛ (Amharic)</option>
+        <option value="om">Afaan Oromoo</option>
+        <option value="ti">ትግርኛ (Tigrinya)</option>
+        <option value="zh">中文 (Chinese)</option>
+        <option value="ru">Русский (Russian)</option>
+      </select>
+    </div>
+  </header>
+
+  <nav class="nav-tabs">
+    <button class="tab-btn active" data-tab="authTab">1. Auth &amp; SMS OTP</button>
+    <button class="tab-btn" data-tab="gameTab">2. Fast &amp; Long-Term Bingo</button>
+    <button class="tab-btn" data-tab="financeTab">3. Deposit &amp; Withdraw</button>
+    <button class="tab-btn" data-tab="historyTab">4. History &amp; Rules</button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: AUTH -->
+    <section id="authTab" class="tab-panel active card">
+      <h2>Account Creation, 5-Digit SMS Verification &amp; Login</h2>
+      <p class="muted">First-time users register with phone number + password and verify a 5-digit SMS code. Returning users sign in with phone + password (with forgot password recovery).</p>
+      <div class="grid-2">
+        <div class="box">
+          <h3>First-Time Registration (5-Digit SMS Code)</h3>
+          <label>Phone Number (e.g. +251911223344)</label>
+          <input id="regPhone" type="text" value="+251911223344" />
+          <label>Password</label>
+          <input id="regPass" type="password" value="Secret@123" />
+          <div class="row-gap">
+            <button id="sendOtpBtn" class="btn secondary">Send 5-Digit SMS OTP</button>
+            <span id="otpHint" class="badge">OTP: ----</span>
+          </div>
+          <label>Enter 5-Digit Verification Code</label>
+          <input id="regOtpInput" type="text" maxlength="5" placeholder="12345" />
+          <button id="verifyRegBtn" class="btn primary">Complete Registration</button>
+        </div>
+
+        <div class="box">
+          <h3>Returning Login &amp; Password Recovery</h3>
+          <label>Registered Phone Number</label>
+          <input id="loginPhone" type="text" value="+251911223344" />
+          <label>Password</label>
+          <input id="loginPass" type="password" value="Secret@123" />
+          <div class="row-gap">
+            <button id="loginBtn" class="btn primary">Login to BINGO ET</button>
+            <button id="forgotPassBtn" class="btn ghost">Forgot Password</button>
+          </div>
+          <div id="authStatus" class="status-box">Ready.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: GAME -->
+    <section id="gameTab" class="tab-panel card">
+      <div class="game-header-bar">
+        <div>
+          <h2 id="localizedPrizeBanner">Prize (80% Pool): 0.00 ETB | Game Code: #G-102001</h2>
+          <p class="muted" id="phaseStatus">Mode: Fast Game | Phase: Selecting Cards (40s) | Card Cost: 10 ETB</p>
+        </div>
+        <div class="row-gap">
+          <select id="gameModeSelect">
+            <option value="fast">Fast Game (Cards 1-600 | 40s Select | 2s Call | 5s Check)</option>
+            <option value="long">Long-Term Game (Cards 1-100,000 | +1/+2/+3/+4 Lottery | 4s Call | 5m Cycle)</option>
+          </select>
+          <label class="inline-check">
+            <input id="autoMarkToggle" type="checkbox" checked />
+            Auto-Mark Drawn Numbers
+          </label>
+          <label class="inline-check">
+            <input id="soundToggle" type="checkbox" checked />
+            Calling Sound
+          </label>
+        </div>
+      </div>
+
+      <div class="controls-strip">
+        <button id="startRoundBtn" class="btn primary">Start / Reset Round Timer</button>
+        <button id="drawNextBtn" class="btn secondary">Draw Number (1-75)</button>
+        <button id="lotteryPlusBtn" class="btn secondary">+ Lottery Random Cards</button>
+        <button id="approveLongBtn" class="btn warn">Approve Long-Term Cards</button>
+        <button id="callBingoBtn" class="btn bingo">CALL BINGO!</button>
+      </div>
+
+      <div class="drawn-board">
+        <div class="drawn-latest">
+          <span>Latest Drawn Number (1-75)</span>
+          <div id="latestBall" class="ball">--</div>
+          <div id="drawnList" class="drawn-chips"></div>
+        </div>
+        <div class="card-pool-box">
+          <h3>Available Cartela Pool (10 ETB / Card — 80% Winner Pool)</h3>
+          <div id="cartelaPoolGrid" class="cartela-grid"></div>
+        </div>
+      </div>
+
+      <h3>My Active Cartelas</h3>
+      <div id="myCartelasContainer" class="my-cartelas"></div>
+      <div id="winnerBanner" class="winner-banner hidden"></div>
+    </section>
+
+    <!-- TAB 3: FINANCE -->
+    <section id="financeTab" class="tab-panel card">
+      <h2>Deposits &amp; Telebirr Withdrawals (24/7 Instant Ledger)</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>Deposit (10 - 5,000 ETB | Same-Rail Only)</h3>
+          <label>Deposit Channel</label>
+          <select id="depositChannel">
+            <option value="telebirr_1">Telebirr — 0912341486 (kibur)</option>
+            <option value="telebirr_2">Telebirr — 0941705946 (kibur)</option>
+            <option value="cbe">CBE Birr — 1000058081624 (kibur shiferaw kassa)</option>
+          </select>
+          <div class="row-gap">
+            <div id="targetAccountText" class="mono-box">0912341486 (kibur)</div>
+            <button id="copyAcctBtn" class="btn secondary">Copy</button>
+          </div>
+
+          <label>Sender / Player Phone Number</label>
+          <input id="senderPhone" type="text" value="+251911223344" />
+
+          <label>Sender Rail (Must Match Channel Rail)</label>
+          <select id="senderRail">
+            <option value="telebirr">Telebirr</option>
+            <option value="cbe">CBE Birr</option>
+          </select>
+
+          <label>Amount (10 - 5,000 ETB)</label>
+          <input id="depositAmount" type="number" min="10" max="5000" value="200" />
+
+          <label>Attach Screenshot (Camera / Gallery / File)</label>
+          <input id="receiptFile" type="file" accept="image/*" />
+
+          <label>Transaction / Receipt Number (Auto-Detected or Manual)</label>
+          <input id="txRefInput" type="text" placeholder="e.g. TX98471234" />
+
+          <button id="submitDepositBtn" class="btn primary">Verify &amp; Confirm Deposit</button>
+          <div id="depositMsg" class="status-box"></div>
+        </div>
+
+        <div class="box">
+          <h3>Withdraw to Registered Telebirr (10 - 50,000 ETB)</h3>
+          <p class="muted">Only winner balance is withdrawable. Linked Telebirr security PIN is enforced.</p>
+          <label>Registered Telebirr Phone</label>
+          <input id="withdrawPhone" type="text" value="+251911223344" readonly />
+
+          <label>Withdraw Amount (10 - 50,000 ETB)</label>
+          <input id="withdrawAmount" type="number" min="10" max="50000" value="100" />
+
+          <label>Telebirr Security PIN</label>
+          <input id="withdrawPin" type="password" maxlength="6" placeholder="Enter PIN" />
+
+          <button id="submitWithdrawBtn" class="btn primary">Withdraw to Telebirr</button>
+          <div id="withdrawMsg" class="status-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: HISTORY & RULES -->
+    <section id="historyTab" class="tab-panel card">
+      <h2>Transaction History, Game History &amp; Official Rules</h2>
+      <div class="grid-2">
+        <div class="box">
+          <h3>Financial &amp; Game History</h3>
+          <ul id="historyList" class="history-list"></ul>
+        </div>
+        <div class="box">
+          <h3>BINGO ET Rules (Bingo 1020 V-3.0 Compatible)</h3>
+          <ul class="rules-list">
+            <li><strong>Card Price &amp; Prize Pool:</strong> Each card costs <strong>10 ETB</strong>. Winner receives <strong>80%</strong> of the total pot.</li>
+            <li><strong>Withdrawable Balance:</strong> Only winning payouts are withdrawable (10 - 50,000 ETB to registered Telebirr).</li>
+            <li><strong>Deposits:</strong> 10 - 5,000 ETB, strictly Telebirr-to-Telebirr or CBE-to-CBE, single-use receipt IDs only.</li>
+            <li><strong>Fast Game:</strong> Cards 1-600, drawn 1-75, 40s selection, 2s call interval, 5s winner check; 1 line, 4 corners, or star wins; non-winners blocked with X for next round.</li>
+            <li><strong>Long-Term Game:</strong> Cards 1-100,000, drawn 1-75, +1/+2/+3/+4 lottery selector, approval required before lock-in, 4s call interval, 10s winner check, 5-minute cycle; 5 straight lines (including diagonals) win.</li>
+            <li><strong>Winner Privacy:</strong> Winner transition displays card number, masked mobile digits, and BINGO medal icon.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

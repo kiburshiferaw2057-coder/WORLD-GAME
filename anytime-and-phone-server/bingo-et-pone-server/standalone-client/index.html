@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BINGO ET — Serverless / Phone-Hosted Mode</title>
+  <style>
+    :root {
+      --bg: #071326;
+      --panel: #0e2140;
+      --panel-2: #152e59;
+      --accent: #1d70ff;
+      --ok: #00b894;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --text: #f3f7ff;
+      --muted: #9fb3d9;
+    }
+    * { box-sizing: border-box; font-family: system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 1rem; }
+    .wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 1rem; }
+    .card { background: var(--panel); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 1rem; }
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; }
+    .pill { background: var(--panel-2); padding: 0.5rem 0.8rem; border-radius: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+    input, select, button { padding: 0.55rem 0.75rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.15); background: var(--panel-2); color: var(--text); margin-top: 0.3rem; }
+    input, select { width: 100%; }
+    button { cursor: pointer; font-weight: 700; background: var(--accent); border: none; margin-right: 0.4rem; }
+    button.ok { background: var(--ok); color: #04211b; }
+    button.warn { background: var(--warn); color: #111; }
+    .log { background: #050d1b; padding: 0.75rem; border-radius: 8px; max-height: 180px; overflow-y: auto; font-family: monospace; font-size: 0.82rem; }
+    .badge { display: inline-block; padding: 0.25rem 0.55rem; border-radius: 999px; font-size: 0.78rem; background: rgba(0,184,148,0.18); color: #6ef7d8; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card top">
+      <div>
+        <h2 style="margin:0;">BINGO ET — Anytime Engine</h2>
+        <div style="color:var(--muted);font-size:0.85rem;">Runs locally anytime with zero external server, or syncs with your Phone Server</div>
+      </div>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+        <div class="pill">Balance: <strong id="bal">500.00 ETB</strong></div>
+        <div class="pill">Withdrawable: <strong id="wbal">240.00 ETB</strong></div>
+        <span class="badge" id="modeBadge">MODE: STANDALONE (NO SERVER)</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3 style="margin-top:0;">Phone Server Link (Optional)</h3>
+        <label>Your Phone's Local/LAN Server URL</label>
+        <input id="phoneServerUrl" type="text" value="http://127.0.0.1:8080" />
+        <div style="margin-top:0.5rem;">
+          <button id="connectPhoneBtn">Connect to Phone Server</button>
+          <button id="useLocalBtn" class="warn">Stay Serverless (Local)</button>
+        </div>
+        <p id="connStatus" style="color:var(--muted);font-size:0.85rem;">Running in offline-first local state (persisted in localStorage).</p>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Quick Finance &amp; Bingo Round</h3>
+        <label>Deposit Amount (10 - 5,000 ETB) &amp; Receipt</label>
+        <div style="display:flex;gap:0.4rem;">
+          <input id="depAmt" type="number" value="100" min="10" max="5000" />
+          <input id="depRef" type="text" value="TX9001" placeholder="Receipt ID" />
+        </div>
+        <label>Withdraw Amount (10 - 50,000 ETB) &amp; PIN</label>
+        <div style="display:flex;gap:0.4rem;">
+          <input id="wdAmt" type="number" value="50" min="10" max="50000" />
+          <input id="wdPin" type="password" value="050050" placeholder="PIN" />
+        </div>
+        <div style="margin-top:0.5rem;">
+          <button class="ok" id="doDepBtn">Deposit</button>
+          <button id="doWdBtn">Withdraw</button>
+          <button class="warn" id="buyCardBtn">Buy 10 ETB Card</button>
+          <button class="ok" id="winRoundBtn">Sim Win (80%)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">Live Activity Log</h3>
+      <div id="logBox" class="log"></div>
+    </div>
+  </div>
+
+  <script>
+    const PIN = "050050";
+    let useRemote = false;
+    let baseUrl = "http://127.0.0.1:8080";
+    const store = JSON.parse(localStorage.getItem("bingo_et_anytime_v1") || "null") || {
+      balance: 500,
+      withdrawable: 240,
+      pot: 0,
+      receipts: ["TX100001"]
+    };
+
+    function save() {
+      localStorage.setItem("bingo_et_anytime_v1", JSON.stringify(store));
+      document.getElementById("bal").textContent = store.balance.toFixed(2) + " ETB";
+      document.getElementById("wbal").textContent = store.withdrawable.toFixed(2) + " ETB";
+    }
+
+    function log(msg) {
+      const box = document.getElementById("logBox");
+      const line = document.createElement("div");
+      line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+      box.prepend(line);
+    }
+
+    document.getElementById("connectPhoneBtn").onclick = async () => {
+      baseUrl = document.getElementById("phoneServerUrl").value.trim().replace(/\/+$/, "");
+      try {
+        const res = await fetch(baseUrl + "/health");
+        const data = await res.json();
+        useRemote = true;
+        document.getElementById("modeBadge").textContent = "MODE: PHONE SERVER";
+        document.getElementById("connStatus").textContent = "Connected to phone server: " + JSON.stringify(data);
+        log("Connected to phone server at " + baseUrl);
+      } catch (err) {
+        useRemote = false;
+        document.getElementById("modeBadge").textContent = "MODE: STANDALONE (NO SERVER)";
+        document.getElementById("connStatus").textContent = "Phone server unreachable; continuing anytime in local mode.";
+        log("Phone server unreachable; stayed in serverless local mode.");
+      }
+    };
+
+    document.getElementById("useLocalBtn").onclick = () => {
+      useRemote = false;
+      document.getElementById("modeBadge").textContent = "MODE: STANDALONE (NO SERVER)";
+      document.getElementById("connStatus").textContent = "Serverless local mode active.";
+      log("Switched to serverless local mode.");
+    };
+
+    document.getElementById("doDepBtn").onclick = async () => {
+      const amt = Number(document.getElementById("depAmt").value);
+      const ref = document.getElementById("depRef").value.trim().toUpperCase();
+      if (amt < 10 || amt > 5000) return log("Deposit must be 10 - 5,000 ETB.");
+      if (!ref || store.receipts.includes(ref)) return log("Invalid or already-used receipt: " + ref);
+      store.receipts.push(ref);
+      store.balance += amt;
+      save();
+      log(`Deposited +${amt.toFixed(2)} ETB [${ref}]`);
+      if (useRemote) {
+        fetch(baseUrl + "/api/ledger/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "DEPOSIT", amount: amt, ref, balance: store.balance, withdrawable: store.withdrawable })
+        }).catch(() => {});
+      }
+    };
+
+    document.getElementById("doWdBtn").onclick = () => {
+      const amt = Number(document.getElementById("wdAmt").value);
+      const pin = document.getElementById("wdPin").value.trim();
+      if (pin !== PIN) return log("Invalid Telebirr PIN.");
+      if (amt < 10 || amt > 50000) return log("Withdraw must be 10 - 50,000 ETB.");
+      if (amt > store.withdrawable || amt > store.balance) return log("Balance insufficient.");
+      store.withdrawable -= amt;
+      store.balance -= amt;
+      save();
+      log(`Withdrew -${amt.toFixed(2)} ETB to registered Telebirr.`);
+    };
+
+    document.getElementById("buyCardBtn").onclick = () => {
+      if (store.balance < 10) return log("Insufficient balance for 10 ETB card.");
+      store.balance -= 10;
+      store.pot += 10;
+      save();
+      log(`Bought 1 cartela (-10 ETB). Round pot: ${store.pot} ETB (80% prize = ${(store.pot * 0.8).toFixed(2)} ETB).`);
+    };
+
+    document.getElementById("winRoundBtn").onclick = () => {
+      const prize = store.pot * 0.8;
+      store.balance += prize;
+      store.withdrawable += prize;
+      store.pot = 0;
+      save();
+      log(`BINGO WIN! Credited +${prize.toFixed(2)} ETB (80% share) to balance & withdrawable.`);
+    };
+
+    save();
+    log("BINGO ET initialized (works anytime with or without a server).");
+  </script>
+</body>
+</html>

@@ -1,1 +1,45 @@
+name: Build Android APK
 
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Stage web UI into Android assets
+        run: |
+          ANDROID_DIR="bingo-et-unified-repo/platform-app/bingo-et-platform/android"
+          WEB_DIR="bingo-et-unified-repo/platform-app/bingo-et-platform/web"
+          mkdir -p "$ANDROID_DIR/app/src/main/assets/web"
+          cp -r "$WEB_DIR/"* "$ANDROID_DIR/app/src/main/assets/web/"
+
+      - name: Build debug APK
+        run: |
+          ANDROID_DIR="bingo-et-unified-repo/platform-app/bingo-et-platform/android"
+          cd "$ANDROID_DIR"
+          if [ ! -f "./gradlew" ]; then
+            gradle wrapper --gradle-version 8.7
+          fi
+          chmod +x ./gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bingo-et-debug-apk
+          path: bingo-et-unified-repo/platform-app/bingo-et-platform/android/app/build/outputs/apk/debug/*.apk

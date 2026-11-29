@@ -26,31 +26,48 @@ jobs:
 
       - name: Locate project folders and stage web UI
         run: |
-          if [ -d "bingo-et-unified-repo/platform-app/bingo-et-platform/android" ]; then
-            BASE="bingo-et-unified-repo/platform-app/bingo-et-platform"
-          elif [ -d "platform-app/bingo-et-platform/android" ]; then
-            BASE="platform-app/bingo-et-platform"
-          elif [ -d "bingo-et-platform/android" ]; then
-            BASE="bingo-et-platform"
-          else
-            echo "Could not find android folder. Top-level contents:"
-            ls -la
+          APP_GRADLE=$(find . -path "*/app/build.gradle" -not -path "*/.git/*" | head -n 1)
+          if [ -z "$APP_GRADLE" ]; then
+            echo "Could not find app/build.gradle anywhere in repo. Listing files:"
+            find . -maxdepth 4 -not -path "*/.*"
             exit 1
           fi
 
-          echo "Using project base: $BASE"
-          echo "ANDROID_DIR=$BASE/android" >> "$GITHUB_ENV"
-          mkdir -p "$BASE/android/app/src/main/assets/web"
-          cp -r "$BASE/web/"* "$BASE/android/app/src/main/assets/web/"
+          ANDROID_DIR=$(dirname "$(dirname "$APP_GRADLE")")
+          echo "Found ANDROID_DIR: $ANDROID_DIR"
+          echo "ANDROID_DIR=$ANDROID_DIR" >> "$GITHUB_ENV"
+
+          # Ensure root settings.gradle and build.gradle exist in ANDROID_DIR
+          if [ ! -f "$ANDROID_DIR/settings.gradle" ] && [ ! -f "$ANDROID_DIR/settings.gradle.kts" ]; then
+            cat <<'EOF' > "$ANDROID_DIR/settings.gradle"
+rootProject.name = "BingoET"
+include(":app")
+EOF
+          fi
+
+          if [ ! -f "$ANDROID_DIR/build.gradle" ] && [ ! -f "$ANDROID_DIR/build.gradle.kts" ]; then
+            cat <<'EOF' > "$ANDROID_DIR/build.gradle"
+plugins {
+    id 'com.android.application' version '8.7.2' apply false
+}
+EOF
+          fi
+
+          # Stage web files if a sibling web folder exists
+          PARENT_DIR=$(dirname "$ANDROID_DIR")
+          if [ -d "$PARENT_DIR/web" ]; then
+            mkdir -p "$ANDROID_DIR/app/src/main/assets/web"
+            cp -r "$PARENT_DIR/web/"* "$ANDROID_DIR/app/src/main/assets/web/"
+          fi
 
       - name: Build debug APK
         run: |
           cd "$ANDROID_DIR"
           if [ ! -f "./gradlew" ]; then
-            gradle wrapper --gradle-version 8.7
+            gradle wrapper --gradle-version 8.9
           fi
           chmod +x ./gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
